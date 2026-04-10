@@ -1,61 +1,87 @@
 package com.app.antitheft.presentation.screens.main.viewModels
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.app.antitheft.domain.models.DetectionMode
-import com.app.antitheft.domain.useCases.StartDetectionUseCase
-import com.app.antitheft.domain.useCases.StopDetectionUseCase
+import com.app.antitheft.domain.useCases.*
 import com.app.antitheft.presentation.screens.main.events.MainScreenEvents
 import com.app.antitheft.presentation.screens.main.states.MainUiState
-import kotlinx.coroutines.flow.MutableStateFlow
+ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+ import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 class MainViewModel(
     private val startDetection: StartDetectionUseCase,
-    private val stopDetection: StopDetectionUseCase
-): ViewModel() {
-    private val _uiState = MutableStateFlow(MainUiState())
-    val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
+    private val stopDetection: StopDetectionUseCase,
+    private val observePocket: ObservePocketUseCase,
+    private val observeCharger: ObserveChargerUseCase,
+    private val observeMotion: ObserveMotionUseCase,
+    private val setPocket: SetPocketEnabledUseCase,
+    private val setCharger: SetChargerEnabledUseCase,
+    private val setMotion: SetMotionEnabledUseCase
+) : ViewModel() {
 
-    fun onEvent(events: MainScreenEvents){
-        when(events){
+    val uiState: StateFlow<MainUiState> = combine(
+        observePocket(),
+        observeCharger(),
+        observeMotion()
+    ) { pocket, charger, motion ->
+        MainUiState(
+            isPocketEnabled = pocket,
+            isChargerEnabled = charger,
+            isMotionEnabled = motion
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = MainUiState()
+    )
+
+    fun onEvent(events: MainScreenEvents) {
+        when (events) {
+
+            MainScreenEvents.OnPocketButtonClicked -> {
+                toggleMode(
+                    mode = DetectionMode.POCKET,
+                    current = uiState.value.isPocketEnabled,
+                    setPref = { setPocket(it) }
+                )
+            }
+
             MainScreenEvents.OnChargerButtonClicked -> {
-                val current = _uiState.value
-                val enabled = !current.isChargerEnabled
-
-                if (enabled) {
-                    startDetection(DetectionMode.CHARGER)
-                } else {
-                    stopDetection(DetectionMode.CHARGER)
-                }
-
-                _uiState.value = current.copy(isChargerEnabled = enabled)
+                toggleMode(
+                    mode = DetectionMode.CHARGER,
+                    current = uiState.value.isChargerEnabled,
+                    setPref = { setCharger(it) }
+                )
             }
 
             MainScreenEvents.OnMotionButtonClicked -> {
-                val current = _uiState.value
-                val enabled = !current.isMotionEnabled
-
-                if (enabled) {
-                    startDetection(DetectionMode.MOTION)
-                } else {
-                    stopDetection(DetectionMode.MOTION)
-                }
-
-                _uiState.value = current.copy(isMotionEnabled = enabled)
+                toggleMode(
+                    mode = DetectionMode.MOTION,
+                    current = uiState.value.isMotionEnabled,
+                    setPref = { setMotion(it) }
+                )
             }
+        }
+    }
 
-            MainScreenEvents.OnPocketButtonClicked -> {
-                val current = _uiState.value
-                val enabled = !current.isPocketEnabled
+    private fun toggleMode(
+        mode: DetectionMode,
+        current: Boolean,
+        setPref: suspend (Boolean) -> Unit
+    ) {
+        val enabled = !current
 
-                if (enabled) {
-                    startDetection(DetectionMode.POCKET)
-                } else {
-                    stopDetection(DetectionMode.POCKET)
-                }
+        viewModelScope.launch {
+            setPref(enabled)
 
-                _uiState.value = current.copy(isPocketEnabled = enabled)
+            if (enabled) {
+                startDetection(mode)
+            } else {
+                stopDetection(mode)
             }
         }
     }
