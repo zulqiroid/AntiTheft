@@ -119,20 +119,3 @@ fun DetectionCard(
         }
     }
 }
-
-
-@Preview
-@Composable
-fun PreviewScreen(){
-    AntiTheftTheme {
-        DetectionCard(
-            title = "Pocket Detection",
-            description = "Triggers when device is removed from pocket",
-            isEnabled = true,
-            onToggle = { /* toggle logic */ },
-            icon = {
-                Text("✂️") // replace with Icon()
-            }
-        )
-    }
-}
