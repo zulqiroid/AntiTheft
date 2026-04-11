@@ -20,9 +20,13 @@ class SplashViewModel: ViewModel() {
     private val _navEvent= MutableSharedFlow<SplashNavEvents>()
     val navEvent = _navEvent.asSharedFlow()
 
+    init {
+        splashFlow()
+    }
+
     fun splashFlow(){
         viewModelScope.launch {
-            delay(1500)
+            delay(2500)
             _navEvent.emit(SplashNavEvents.NavigateToMainScreen)
         }
     }

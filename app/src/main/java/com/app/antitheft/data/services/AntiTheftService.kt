@@ -3,12 +3,14 @@ package com.app.antitheft.data.services
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
 import android.os.Build
 import android.os.IBinder
 import android.util.Log
 import androidx.core.app.NotificationCompat
+import com.app.antitheft.MainActivity
 import com.app.antitheft.data.alarm.AlarmPlayer
 import com.app.antitheft.data.detectors.*
 import com.app.antitheft.domain.models.DetectionMode
@@ -166,7 +168,15 @@ class AntiTheftService : Service() {
     }
 
     private fun createNotification(): Notification {
-
+        val intent = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            this,
+            0,
+            intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
         val modesText = if (activeModes.isEmpty()) {
             "No active protection"
         } else {
@@ -196,6 +206,7 @@ class AntiTheftService : Service() {
             .setContentTitle("Anti-Theft Protection")
             .setContentText(statusText)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            .setContentIntent(pendingIntent)
             .setOngoing(true)
             .build()
     }
