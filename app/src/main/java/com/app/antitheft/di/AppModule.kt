@@ -1,9 +1,10 @@
 package com.app.antitheft.di
 
-val appModule = listOf {
-    repoAndImplModule
-    useCasesModule
+val appModule = listOf (
+    detectorModule,
+    repoAndImplModule,
+    useCasesModule,
     viewModelsModule
-}
+)
 
 
