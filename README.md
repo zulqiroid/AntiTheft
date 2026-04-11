@@ -104,7 +104,7 @@ presentation/
     │   └── events/
     │
     ├── navigation/
-    ├── components/   // shared UI
+    ├── components/  
     └── theme/
 
 domain/
